@@ -63,6 +63,17 @@ td.f code{color:var(--ink);font:inherit;overflow-wrap:anywhere}
 tr.t td{font-weight:800}
 tr.s td:first-child{padding-left:14px;color:var(--mute)}
 td.fx{color:var(--claret);font-weight:600}
+.chh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.chain{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.chain details{border-bottom:1px solid var(--rule)}
+.chain summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:13em 25em 22em 7em;max-width:100%;gap:0 10px;padding:4px 0 4px 14px;position:relative}
+.chain summary::-webkit-details-marker{display:none}
+.chain summary::before{content:"▸";position:absolute;left:0;top:4px;color:var(--mute);transition:transform .15s}
+.chain details[open] summary::before{transform:rotate(90deg)}
+.chain .cl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chain .cl b{color:var(--teal)}
+.chain .cf{display:contents}.chain .cs{color:var(--mute)}.chain .cr{font-weight:700;color:var(--claret);white-space:nowrap}
+.chain details p{font:13px/1.4 "Libre Franklin",system-ui,sans-serif;color:var(--mute);margin:0 0 6px 14px;max-width:none}
+@media(max-width:760px){.chain{font-size:12px}.chain summary{grid-template-columns:minmax(0,1fr) auto}.chain .cl{grid-column:1}.chain .cr{grid-column:2;grid-row:1;text-align:right}.chain .cf{display:block;grid-column:1/-1;grid-row:2;padding-left:1.4em}}
 .alt{background:var(--card)}
 ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-width:100ch}
 .ok{color:var(--teal);font-weight:600}.bad{color:var(--claret);font-weight:800}
@@ -114,15 +125,11 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 
 </div></main>
 
-<section class="band alt"><div class="wrap two"><div>
-<h2>Step by step</h2>
-<p class="note">Every line is % of prior-year revenue; cc revenue held flat.</p>
-<div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>Formula, with your numbers</th><th>Value (% or bp)</th></tr></thead><tbody id="steps"></tbody></table></div>
-</div><div>
-<h2>P&amp;L bridge (% of PY revenue)</h2>
-<div class="scroll"><table class="stack"><thead><tr><th>Line</th><th>PY (%)</th><th>CY ex-FX (%)</th><th>FX (% / bp)</th><th>CY rep. (%)</th></tr></thead><tbody id="pl"></tbody></table></div>
-<p class="note" id="chk" style="margin-top:10px"></p>
-</div></div></section>
+<section class="band alt"><div class="wrap">
+<div class="chh"><h2>Calculation</h2><button type="button" id="xall">Expand all</button></div>
+<p class="note">Δ = FX impact. Deltas in bp of prior-year revenue; levels in % of prior-year revenue; cc revenue held flat. Tap a line for the explanation.</p>
+<div id="chain" class="chain"></div>
+</div></section>
 
 <section class="band alt"><div class="wrap">
 <h2>Assumptions and limits</h2>
@@ -171,38 +178,29 @@ const sg=x=>na(x)?"n/a":(Math.abs(x)<5e-7?"0.0%":(x>0?"+":"−")+Math.abs(x*100)
 $("t1").textContent=sg(gpl);$("t2").textContent=sg(ebl);$("t3").textContent=sg(epl);
 $("u1").textContent=`Growth ${pt(gpp)}`;$("u2").textContent=`Growth ${pt(ebp)}`;$("u3").textContent=`Growth ${pt(epp)}`;
 $("t4").textContent=bp(gmc.rp-gmc.ex);$("t5").textContent=bp(emc.rp-emc.ex);$("t6").textContent=bp(nmc.rp-nmc.ex);
-const bl=x=>na(x)?"n/a":(x>=0?"+":"−")+Math.abs(x).toFixed(0)+" bp";
-const S=[["1. FX impact on total revenue growth",`FX on OUS revenue × % revenue foreign = ${bp(v.fx*1e4)} × ${pc(v.f)} = ${bp(fxrev*100)}`,n1(fxrev)],
-["2. Ex-FX margins",`GM = ${pc(v.gm0)} + ${bp(v.dg*1e4)} = ${pc(gm1,2)}; EBIT = ${pc(v.em0)} + ${bp(v.de*1e4)} = ${pc(em1,2)}`,""],
-["3. Currency move on foreign-ccy lines",`Your FX impact on OUS revenue = ${bp(v.fx*1e4)}`,pc(d,2)],
-["4. Ex-FX COGS",`1 − ex-FX GM = 1 − ${pc(gm1,2)}`,n1(cccogs)],
-["5. FX impact on COGS",`Step 4 × % COGS foreign × Step 3 = ${n1(cccogs)} × ${pc(v.hc)} × ${pc(d,2)}`,n1(fxcogs)],
-["6. Ex-FX opex",`Ex-FX GM − ex-FX EBIT margin = ${pc(gm1,2)} − ${pc(em1,2)}`,n1(ccopex)],
-["7. FX impact on opex",`Step 6 × % opex foreign × Step 3 = ${n1(ccopex)} × ${pc(v.ho)} × ${pc(d,2)}`,n1(fxopex)],
-["8. FX impact on gross profit",`Step 1 − Step 5 = ${n1(fxrev)} − ${n1(fxcogs)}`,n1(fxgp)],
-["9. FX impact on EBIT",`Step 8 − Step 7 = ${n1(fxgp)} − ${n1(fxopex)}`,n1(fxebit)],
-["10. FX drop-through to EBIT",`Step 9 ÷ Step 1 = ${n1(fxebit)} ÷ ${n1(fxrev)} (100% = no hedge)`,pc(drop)],
-["11. FX impact on net income",`Step 9 × (1 − CY tax) = ${n1(fxebit)} × (1 − ${pc(t1)}); interest unchanged`,n1(fxni)],
-["12. FX impact on gross profit growth",`Step 8 ÷ PY gross profit = ${n1(fxgp)} ÷ ${n1(gp.py)}`,pt(gpp)],
-["13. FX impact on EBIT growth",`Step 9 ÷ PY EBIT = ${n1(fxebit)} ÷ ${n1(ebit.py)}`,pt(ebp)],
-["14. FX impact on EPS growth",`Step 11 ÷ PY net income = ${n1(fxni)} ÷ ${n1(ni.py)} (flat shares)`,pt(epp)],
-["15. FX impact on gross margin",`Reported GM − ex-FX GM = ${n1(gp.rp)} ÷ ${n1(rev.rp)} − ${pc(gm1,2)} = ${pc(gm.rp,2)} − ${pc(gm1,2)}`,bp(gmc.rp-gmc.ex)],
-["16. FX impact on EBIT margin",`Reported EBIT margin − ex-FX = ${n1(ebit.rp)} ÷ ${n1(rev.rp)} − ${pc(em1,2)} = ${pc(em.rp,2)} − ${pc(em1,2)}`,bp(emc.rp-emc.ex)],
-["17. FX impact on NI margin",`Reported NI margin − ex-FX = ${n1(ni.rp)} ÷ ${n1(rev.rp)} − ${pc(nm.ex,2)} = ${pc(nm.rp,2)} − ${pc(nm.ex,2)}`,bp(nmc.rp-nmc.ex)],
-["18. FX % impact on gross profit $",`Step 8 ÷ ex-FX gross profit = ${n1(fxgp)} ÷ ${n1(gp.ex)}`,sg(gpl)],
-["19. FX % impact on EBIT $",`Step 9 ÷ ex-FX EBIT = ${n1(fxebit)} ÷ ${n1(ebit.ex)}`,sg(ebl)],
-["20. FX % impact on EPS $",`Step 11 ÷ ex-FX net income = ${n1(fxni)} ÷ ${n1(ni.ex)} (flat shares)`,sg(epl)]];
-$("steps").innerHTML=S.map(([a,b,c])=>`<tr><td>${a}</td><td class="f"><code>${b}</code></td><td><b>${c}</b></td></tr>`).join("");
-const M=(l,o,f,c="")=>`<tr class="${c}"><td>${l}</td><td>${f(o.py)}</td><td>${f(o.ex)}</td><td class="fx">${o.fxs??f(o.fx)}</td><td>${f(o.rp)}</td></tr>`;
-const G=(l,o,f,fx)=>`<tr class="s"><td>${l}</td><td></td><td>${f(o.ex)}</td><td class="fx">${fx}</td><td>${f(o.rp)}</td></tr>`;
-const gg=g(gp),eg=g(ebit),ng=g(ni);
-$("pl").innerHTML=[M("Revenue",rev,n1,"t"),M("COGS",cogs,n1),M("Gross profit",gp,n1,"t"),
-M("Gross margin",{...gm,fxs:bp((gm.rp-gm.ex)*1e4)},x=>pc(x,2),"s"),G("Gross margin change y/y",gmc,bl,bp(gmc.rp-gmc.ex)),G("Gross profit growth y/y*",gg,sp,pt(gpp)),
-M("Operating expenses",opex,n1),M("EBIT",ebit,n1,"t"),M("EBIT margin",{...em,fxs:bp((em.rp-em.ex)*1e4)},x=>pc(x,2),"s"),
-G("EBIT margin change y/y",emc,bl,bp(emc.rp-emc.ex)),G("EBIT growth y/y*",eg,sp,pt(ebp)),M("Net interest",int,n1),M("Pre-tax income",pbt,n1),
-M("Income tax",tax,n1),M("Tax rate",{py:v.t0,ex:t1,rp:t1,fxs:"0 bp"},x=>pc(x,1),"s"),M("Net income",ni,n1,"t"),M("NI margin",{...nm,fxs:bp((nm.rp-nm.ex)*1e4)},x=>pc(x,2),"s"),G("NI margin change y/y",nmc,bl,bp(nmc.rp-nmc.ex)),G("Net income / EPS growth y/y*",ng,sp,pt(epp))].join("");
-const ok=[Math.abs(g(gp).rp-g(gp).ex-gpp),Math.abs(ng.rp-ng.ex-epp)].every(x=>!(x>1e-9));
-$("chk").innerHTML=(ok?'<span class="ok">Tie-out checks pass.</span> ':'<span class="bad">Tie-out check failed.</span> ')+'*Growth levels here assume flat cc revenue, so ex-FX growth reflects only your margin and tax changes. The FX column (pts) holds at any cc growth rate.';
+const B=x=>na(x)?"n/a":(Math.abs(x*100)<0.5?"0":(x<0?"−":"")+Math.abs(x*100).toFixed(0)), Bq=x=>na(x)||x>=0||Math.abs(x*100)<0.5?B(x):`(${B(x)})`;
+const P2=x=>pc(x/100,2), S2=x=>na(x)?"n/a":(x<0?"−":"")+Math.abs(x*100).toFixed(2)+"%", bpu=x=>B(x)+" bp";
+const C=[
+["1","ΔRevenue","OUS FX × rev mix",`${bp(v.fx*1e4).replace(" bp","")} × ${pc(v.f)}`,bpu(fxrev),"Your FX impact on OUS revenue, scaled by the share of revenue in foreign currency, gives the total-company FX impact on revenue growth (what companies usually disclose)."],
+["2","ΔCOGS","ex-FX COGS × COGS mix × OUS FX",`${pc(1-gm1,2)} × ${pc(v.hc)} × ${S2(d)}`,bpu(fxcogs),"Foreign-currency COGS moves by the same currency change as OUS revenue. Ex-FX COGS = 1 − ex-FX gross margin. This is the natural hedge on gross profit."],
+["3","ΔGP","[1] − [2]",`${B(fxrev)} − ${Bq(fxcogs)}`,bpu(fxgp),"FX impact on gross profit: the revenue hit less the COGS offset."],
+["4","ΔOpex","ex-FX opex × opex mix × OUS FX",`${pc(gm1-em1,2)} × ${pc(v.ho)} × ${S2(d)}`,bpu(fxopex),"Foreign-currency opex moves by the same currency change. Ex-FX opex = ex-FX gross margin − ex-FX EBIT margin."],
+["5","ΔEBIT","[3] − [4]",`${B(fxgp)} − ${Bq(fxopex)}`,bpu(fxebit),`FX impact on EBIT. Drop-through: [5] ÷ [1] = ${pc(drop)} (100% = no natural hedge).`],
+["6","ΔInterest","assumed FX-neutral","0","0 bp","Net interest is set on constant-currency revenue and does not move with FX."],
+["7","ΔPretax","[5] − [6]",`${B(fxebit)} − 0`,bpu(fxebit),"FX impact on pre-tax income equals the EBIT impact because interest is unchanged."],
+["8","ΔTax","[7] × CY tax rate",`${B(fxebit)} × ${pc(t1)}`,bpu(fxebit*t1),"Tax on the FX impact at the current-year rate (prior year plus your y/y change). FX does not change the rate."],
+["9","ΔNI","[7] − [8]",`${B(fxebit)} − ${Bq(fxebit*t1)}`,bpu(fxni),"FX impact on net income."],
+["10","ΔGP growth","[3] ÷ PY GP",`${B(fxgp)} ÷ ${P2(gp.py)}`,pt(gpp),"FX impact on gross profit growth, in bp of growth. Exact at any cc growth rate."],
+["11","ΔEBIT growth","[5] ÷ PY EBIT",`${B(fxebit)} ÷ ${P2(ebit.py)}`,pt(ebp),"FX impact on EBIT growth, in bp of growth. Exact at any cc growth rate."],
+["12","ΔEPS growth","[9] ÷ PY NI",`${B(fxni)} ÷ ${P2(ni.py)}`,pt(epp),"FX impact on EPS growth, in bp of growth; share count assumed flat. PY NI = (PY EBIT − PY interest) × (1 − PY tax)."],
+["13","GP $ impact","[3] ÷ ex-FX GP",`${B(fxgp)} ÷ ${P2(gp.ex)}`,sg(gpl),"Percent change in gross profit dollars caused by FX, versus the ex-FX level (top tile)."],
+["14","EBIT $ impact","[5] ÷ ex-FX EBIT",`${B(fxebit)} ÷ ${P2(ebit.ex)}`,sg(ebl),"Percent change in EBIT dollars caused by FX, versus the ex-FX level (top tile)."],
+["15","EPS $ impact","[9] ÷ ex-FX NI",`${B(fxni)} ÷ ${P2(ni.ex)}`,sg(epl),"Percent change in EPS caused by FX, versus the ex-FX level (top tile); flat shares."],
+["16","ΔGM","(GP + [3]) ÷ (Rev + [1]) − GM",`${P2(gp.rp)} ÷ ${P2(rev.rp)} − ${pc(gm1,2)}`,bp(gmc.rp-gmc.ex),`Reported gross margin ${pc(gm.rp,2)} vs ex-FX ${pc(gm1,2)}. FX shrinks the revenue base too, so margin moves even with a partial hedge.`],
+["17","ΔEBIT margin","(EBIT + [5]) ÷ (Rev + [1]) − EBIT m",`${P2(ebit.rp)} ÷ ${P2(rev.rp)} − ${pc(em1,2)}`,bp(emc.rp-emc.ex),`Reported EBIT margin ${pc(em.rp,2)} vs ex-FX ${pc(em1,2)}.`],
+["18","ΔNI margin","(NI + [9]) ÷ (Rev + [1]) − NI m",`${P2(ni.rp)} ÷ ${P2(rev.rp)} − ${pc(nm.ex,2)}`,bp(nmc.rp-nmc.ex),`Reported NI margin ${pc(nm.rp,2)} vs ex-FX ${pc(nm.ex,2)}.`]];
+const ch=$("chain"),openI=new Set([...ch.querySelectorAll("details")].map((e,i)=>e.open?i:-1));
+ch.innerHTML=C.map(([n,l,s,num,r,e],i)=>`<details${openI.has(i)?" open":""}><summary><span class="cl"><b>${n.padStart(2," ")}</b> ${l}</span><span class="cf"><span class="cs">= ${s}</span> <span class="cn">= ${num}</span></span><span class="cr">= ${r}</span></summary><p>${e}</p></details>`).join("");
 try{localStorage.setItem("fxImpact.v6",JSON.stringify(snap()))}catch(e){}
 }
 const stepOf={dg:5,de:5,dt:5,gm0:0.5,em0:0.5,t0:0.5,fx:5,f:5,hc:5,ho:5,ir:0.5,di:5};
@@ -228,6 +226,8 @@ $("zyy").addEventListener("click",()=>{hist.push(snap());for(const k of ["dg","d
 $("zcc").addEventListener("click",()=>{hist.push(snap());for(const k of ["f","hc","ho"])$(k).value=0;calc()});
 $("hnone").addEventListener("click",()=>{hist.push(snap());for(const k of ["hc","ho"])$(k).value=0;calc()});
 $("hfull").addEventListener("click",()=>{hist.push(snap());const r=clamp("f",parseFloat($("f").value)||0);for(const k of ["hc","ho"])$(k).value=r;calc()});
+$("xall").addEventListener("click",()=>{const ds=[...document.querySelectorAll("#chain details")],o=!ds.every(d=>d.open);ds.forEach(d=>d.open=o);xt()});
+const xt=()=>{const ds=[...document.querySelectorAll("#chain details")];$("xall").textContent=ds.length&&ds.every(d=>d.open)?"Collapse all":"Expand all"};document.addEventListener("toggle",xt,true);
 $("undo").addEventListener("click",()=>{const h=hist.pop();if(h)set(h)});
 let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v6"));if(!saved){const o=JSON.parse(localStorage.getItem("fxImpact.v5"));const fx=parseFloat(o&&o.fx),f=parseFloat(o&&o.f);if(o&&isFinite(fx)&&f>0){o.fx=String(+(fx/(f/100)).toFixed(2));saved=o}}}catch(e){}
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
