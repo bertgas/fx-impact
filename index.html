@@ -104,7 +104,7 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 </fieldset>
 <fieldset><legend>FX (current year)</legend>
 <div class="row one"><span></span><span class="colh">Input</span></div>
-<div class="row one"><label for="fx">FX impact on revenue growth <small>(− = headwind)</small></label><input id="fx" inputmode="decimal" autocomplete="off"></div>
+<div class="row one"><label for="fx">FX impact on OUS revenue <small>(bp of foreign-ccy revenue; − = headwind)</small></label><input id="fx" inputmode="decimal" autocomplete="off"></div>
 <div class="row one"><label for="f">Revenue in foreign ccy</label><input id="f" inputmode="decimal" autocomplete="off"></div>
 <div class="row one"><label for="hc">COGS in foreign ccy</label><input id="hc" inputmode="decimal" autocomplete="off"></div>
 <div class="row one"><label for="ho">Opex in foreign ccy</label><input id="ho" inputmode="decimal" autocomplete="off"></div>
@@ -130,16 +130,16 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 <li><b>Interest and tax are unchanged by FX.</b> Net interest is your input (% of revenue, prior year plus y/y change in bp) and does not move with FX: its level is set on constant-currency revenue. The tax rate is your input (prior year plus y/y change), and FX does not change it. Share count is assumed flat and FX-neutral.</li>
 <li><b>No revenue level or cc growth needed.</b> The FX impact on gross profit, EBIT and EPS growth (in bp) is exact at any constant-currency growth rate, because cc growth cancels out of steps 6 to 11. Margin bp impacts and the % impacts on GP, EBIT and EPS $ (top tiles, row 1) are computed at flat cc revenue; faster cc growth shrinks them slightly (about 1/(1+g), e.g. the example’s −31 bps at flat cc revenue is −29 bps at 5% growth).</li>
 <li><b>Translation FX only.</b> Every foreign-currency line moves by the same implied currency change (step 3). Transactional FX and hedge-program gains are not captured.</li>
-<li><b>Why % of revenue in foreign currency is needed.</b> A hedged share of COGS or opex only offsets FX to the extent it sits in the same currencies as foreign revenue. The model backs out the currency move as FX bp ÷ % revenue foreign, and assumes foreign costs are in the same currency basket.</li>
+<li><b>Why % of revenue in foreign currency is needed.</b> A hedged share of COGS or opex only offsets FX to the extent it sits in the same currencies as foreign revenue. Your FX input is the currency move on OUS (foreign-currency) revenue; total-company FX impact on revenue = that input × % revenue foreign (step 1), so a 0% revenue mix gives no FX impact. The same move applies to foreign COGS and opex, which assumes they sit in the same currency basket.</li>
 <li><b>Full natural hedge test.</b> If foreign COGS % = foreign opex % = foreign revenue %, margins stay flat and EBIT falls by FX revenue × ex-FX EBIT margin. The "Full natural hedge" preset shows this.</li>
-<li><b>FX bp are measured on prior-year revenue</b>, matching how companies disclose FX impact on growth.</li>
+<li><b>FX bp are measured on prior-year revenue</b>: the input on PY OUS revenue, the step 1 result on PY total revenue (the level companies usually disclose).</li>
 </ol>
 </div></section>
 
 <script>
 {
 const ids=["gm0","dg","em0","de","t0","dt","ir","di","fx","f","hc","ho"];
-const P={ex:{gm0:60,dg:0,em0:20,de:0,t0:21,dt:0,ir:2,di:0,fx:-300,f:40,hc:30,ho:45}};
+const P={ex:{gm0:60,dg:0,em0:20,de:0,t0:21,dt:0,ir:2,di:0,fx:-750,f:40,hc:30,ho:45}};
 P.zero=Object.fromEntries(ids.map(k=>[k,0]));
 const pct=new Set(["gm0","em0","t0","ir","f","hc","ho"]), bpsIn=new Set(["dg","de","dt","di","fx"]);
 const $=id=>document.getElementById(id);
@@ -155,7 +155,7 @@ function set(o){for(const k of ids){const x=parseFloat(o[k]);$(k).value=isFinite
 function snap(){const o={};for(const k of ids)o[k]=$(k).value;return o}
 function calc(){
 const v=read(), gm1=v.gm0+v.dg, em1=v.em0+v.de, t1=v.t0+v.dt;
-const fxrev=100*v.fx, d=v.f===0?0:v.fx/v.f, cccogs=100*(1-gm1), fxcogs=cccogs*v.hc*d, ccopex=100*(gm1-em1), fxopex=ccopex*v.ho*d,
+const d=v.fx, fxrev=100*v.fx*v.f, cccogs=100*(1-gm1), fxcogs=cccogs*v.hc*d, ccopex=100*(gm1-em1), fxopex=ccopex*v.ho*d,
 fxgp=fxrev-fxcogs, fxebit=fxgp-fxopex, drop=dv(fxebit,fxrev), i0=100*v.ir, i1=100*(v.ir+v.di), fxni=fxebit*(1-t1);
 const L=(py,ex,fx)=>({py,ex,fx,rp:ex+fx});
 const rev=L(100,100,fxrev), cogs=L(100*(1-v.gm0),cccogs,fxcogs), gp=L(100*v.gm0,100*gm1,fxgp);
@@ -172,9 +172,9 @@ $("t1").textContent=sg(gpl);$("t2").textContent=sg(ebl);$("t3").textContent=sg(e
 $("u1").textContent=`Growth ${pt(gpp)}`;$("u2").textContent=`Growth ${pt(ebp)}`;$("u3").textContent=`Growth ${pt(epp)}`;
 $("t4").textContent=bp(gmc.rp-gmc.ex);$("t5").textContent=bp(emc.rp-emc.ex);$("t6").textContent=bp(nmc.rp-nmc.ex);
 const bl=x=>na(x)?"n/a":(x>=0?"+":"−")+Math.abs(x).toFixed(0)+" bp";
-const S=[["1. FX impact on revenue",`FX bp, as % of PY revenue = ${bp(v.fx*1e4)}`,n1(fxrev)],
+const S=[["1. FX impact on total revenue growth",`FX on OUS revenue × % revenue foreign = ${bp(v.fx*1e4)} × ${pc(v.f)} = ${bp(fxrev*100)}`,n1(fxrev)],
 ["2. Ex-FX margins",`GM = ${pc(v.gm0)} + ${bp(v.dg*1e4)} = ${pc(gm1,2)}; EBIT = ${pc(v.em0)} + ${bp(v.de*1e4)} = ${pc(em1,2)}`,""],
-["3. Implied translation change of foreign currencies",`FX bp ÷ % revenue foreign = ${bp(v.fx*1e4)} ÷ ${pc(v.f)}`,pc(d,2)],
+["3. Currency move on foreign-ccy lines",`Your FX impact on OUS revenue = ${bp(v.fx*1e4)}`,pc(d,2)],
 ["4. Ex-FX COGS",`1 − ex-FX GM = 1 − ${pc(gm1,2)}`,n1(cccogs)],
 ["5. FX impact on COGS",`Step 4 × % COGS foreign × Step 3 = ${n1(cccogs)} × ${pc(v.hc)} × ${pc(d,2)}`,n1(fxcogs)],
 ["6. Ex-FX opex",`Ex-FX GM − ex-FX EBIT margin = ${pc(gm1,2)} − ${pc(em1,2)}`,n1(ccopex)],
@@ -203,7 +203,7 @@ G("EBIT margin change y/y",emc,bl,bp(emc.rp-emc.ex)),G("EBIT growth y/y*",eg,sp,
 M("Income tax",tax,n1),M("Tax rate",{py:v.t0,ex:t1,rp:t1,fxs:"0 bp"},x=>pc(x,1),"s"),M("Net income",ni,n1,"t"),M("NI margin",{...nm,fxs:bp((nm.rp-nm.ex)*1e4)},x=>pc(x,2),"s"),G("NI margin change y/y",nmc,bl,bp(nmc.rp-nmc.ex)),G("Net income / EPS growth y/y*",ng,sp,pt(epp))].join("");
 const ok=[Math.abs(g(gp).rp-g(gp).ex-gpp),Math.abs(ng.rp-ng.ex-epp)].every(x=>!(x>1e-9));
 $("chk").innerHTML=(ok?'<span class="ok">Tie-out checks pass.</span> ':'<span class="bad">Tie-out check failed.</span> ')+'*Growth levels here assume flat cc revenue, so ex-FX growth reflects only your margin and tax changes. The FX column (pts) holds at any cc growth rate.';
-try{localStorage.setItem("fxImpact.v5",JSON.stringify(snap()))}catch(e){}
+try{localStorage.setItem("fxImpact.v6",JSON.stringify(snap()))}catch(e){}
 }
 const stepOf={dg:5,de:5,dt:5,gm0:0.5,em0:0.5,t0:0.5,fx:5,f:5,hc:5,ho:5,ir:0.5,di:5};
 const share=new Set(["f","hc","ho"]),clamp=(k,x)=>share.has(k)?Math.min(100,Math.max(0,x)):x;
@@ -229,7 +229,7 @@ $("zcc").addEventListener("click",()=>{hist.push(snap());for(const k of ["f","hc
 $("hnone").addEventListener("click",()=>{hist.push(snap());for(const k of ["hc","ho"])$(k).value=0;calc()});
 $("hfull").addEventListener("click",()=>{hist.push(snap());const r=clamp("f",parseFloat($("f").value)||0);for(const k of ["hc","ho"])$(k).value=r;calc()});
 $("undo").addEventListener("click",()=>{const h=hist.pop();if(h)set(h)});
-let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v5"))}catch(e){}
+let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v6"));if(!saved){const o=JSON.parse(localStorage.getItem("fxImpact.v5"));const fx=parseFloat(o&&o.fx),f=parseFloat(o&&o.f);if(o&&isFinite(fx)&&f>0){o.fx=String(+(fx/(f/100)).toFixed(2));saved=o}}}catch(e){}
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
 }
 if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
