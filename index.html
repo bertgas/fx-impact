@@ -90,7 +90,7 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 <button type="button" data-p="ex">Example</button>
 <button type="button" data-p="none">No natural hedge</button>
 <button type="button" data-p="full">Full natural hedge</button>
-<button type="button" id="zyy">Reset y/y changes to 0</button>
+<button type="button" id="zyy">Reset y/y &amp; FX to 0</button>
 <button type="button" data-p="zero">Reset all to 0</button>
 <button type="button" id="undo">Undo</button>
 </div>
@@ -223,7 +223,7 @@ if(vv&&pin){let raf=0;const fix=()=>{const y=Math.max(0,vv.offsetTop);pin.style.
 let last=null;
 for(const k of ids){const el=$(k);el.addEventListener("focus",()=>{last=snap()});el.addEventListener("change",()=>{if(last)hist.push(last);last=null;const x=parseFloat(el.value);if(isFinite(x)&&clamp(k,x)!==x){el.value=clamp(k,x);calc()}});el.addEventListener("input",calc)}
 document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{hist.push(snap());set(P[b.dataset.p])}));
-$("zyy").addEventListener("click",()=>{hist.push(snap());for(const k of ["dg","de","dt","di"])$(k).value=0;calc()});
+$("zyy").addEventListener("click",()=>{hist.push(snap());for(const k of ["dg","de","dt","di","fx"])$(k).value=0;calc()});
 $("undo").addEventListener("click",()=>{const h=hist.pop();if(h)set(h)});
 let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v5"))}catch(e){}
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
