@@ -65,15 +65,17 @@ tr.s td:first-child{padding-left:14px;color:var(--mute)}
 td.fx{color:var(--claret);font-weight:600}
 .chh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .chain{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
-.chain details{border-bottom:1px solid var(--rule)}
-.chain summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:13em 25em 22em 7em;max-width:100%;gap:0 10px;padding:4px 0 4px 14px;position:relative}
+.chain>details{border-bottom:1px solid var(--rule)}
+.chain summary{list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.chain summary:focus:not(:focus-visible){outline:none}.chain>details>summary{display:grid;grid-template-columns:13em 25em 22em 7em;max-width:100%;gap:0 10px;padding:4px 0 4px 14px;position:relative}
 .chain summary::-webkit-details-marker{display:none}
-.chain summary::before{content:"▸";position:absolute;left:0;top:4px;color:var(--mute);transition:transform .15s}
-.chain details[open] summary::before{transform:rotate(90deg)}
+.chain>details>summary::before{content:"▸";position:absolute;left:0;top:4px;color:var(--mute);transition:transform .15s}
+.chain>details[open]>summary::before{transform:rotate(90deg)}
+.chain .mm{margin:0 0 6px 14px}.chain .mm>summary{font:600 12px "Libre Franklin",system-ui,sans-serif;color:var(--teal);display:inline-block;padding:2px 0}.chain .mm>summary::before{content:"▸";display:inline-block;width:1em;text-align:center;margin-right:2px}.chain .mm[open]>summary::before{content:"▾"}
+.chain .mm p{margin:2px 0 0;color:var(--ink);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
 .chain .cl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chain .cl b{color:var(--teal)}
 .chain .cf{display:contents}.chain .cs{color:var(--mute)}.chain .cr{font-weight:700;color:var(--claret);white-space:nowrap}
-.chain details p{font:13px/1.4 "Libre Franklin",system-ui,sans-serif;color:var(--mute);margin:0 0 6px 14px;max-width:none}
-@media(max-width:760px){.chain{font-size:12px}.chain summary{grid-template-columns:minmax(0,1fr) auto}.chain .cl{grid-column:1}.chain .cr{grid-column:2;grid-row:1;text-align:right}.chain .cf{display:block;grid-column:1/-1;grid-row:2;padding-left:1.4em}}
+.chain>details>p{font:13px/1.4 "Libre Franklin",system-ui,sans-serif;color:var(--mute);margin:0 0 6px 14px;max-width:none}
+@media(max-width:760px){.chain{font-size:12px}.chain>details>summary{grid-template-columns:minmax(0,1fr) auto}.chain .cl{grid-column:1}.chain .cr{grid-column:2;grid-row:1;text-align:right}.chain .cf{display:block;grid-column:1/-1;grid-row:2;padding-left:1.4em}}
 .ft{font-size:12px;color:var(--mute);padding-bottom:max(18px,env(safe-area-inset-bottom))}.ft button{min-height:26px;font-size:12px}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:60;background:var(--teal);color:var(--in);border-color:var(--teal);font-weight:700;min-height:40px;padding:0 16px;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.25)}.upd:hover{background:var(--teal)}.upd[hidden]{display:none}
 .alt{background:var(--card)}
@@ -203,8 +205,29 @@ const C=[
 ["16","ΔGM","(GP + [3]) ÷ (Rev + [1]) − GM",`${P2(gp.rp)} ÷ ${P2(rev.rp)} − ${pc(gm1,2)}`,bp(gmc.rp-gmc.ex),`Reported gross margin ${pc(gm.rp,2)} vs ex-FX ${pc(gm1,2)}. FX shrinks the revenue base too, so margin moves even with a partial hedge.`],
 ["17","ΔEBIT margin","(EBIT + [5]) ÷ (Rev + [1]) − EBIT m",`${P2(ebit.rp)} ÷ ${P2(rev.rp)} − ${pc(em1,2)}`,bp(emc.rp-emc.ex),`Reported EBIT margin ${pc(em.rp,2)} vs ex-FX ${pc(em1,2)}.`],
 ["18","ΔNI margin","(NI + [9]) ÷ (Rev + [1]) − NI m",`${P2(ni.rp)} ÷ ${P2(rev.rp)} − ${pc(nm.ex,2)}`,bp(nmc.rp-nmc.ex),`Reported NI margin ${pc(nm.rp,2)} vs ex-FX ${pc(nm.ex,2)}.`]];
-const ch=$("chain"),openI=new Set([...ch.querySelectorAll("details")].map((e,i)=>e.open?i:-1));
-ch.innerHTML=C.map(([n,l,s,num,r,e],i)=>`<details${openI.has(i)?" open":""}><summary><span class="cl"><b>${n.padStart(2," ")}</b> ${l}</span><span class="cf"><span class="cs">= ${s}</span> <span class="cn">= ${num}</span></span><span class="cr">= ${r}</span></summary><p>${e}</p></details>`).join("");
+const ch=$("chain"),openI=new Set([...ch.querySelectorAll(":scope>details")].map((e,i)=>e.open?i:-1)),openM=new Set([...ch.querySelectorAll(".mm")].map((e,i)=>e.open?i:-1));
+const k=x=>na(x)?"n/a":(+x).toFixed(2), ec=cccogs*v.hc, eo=ccopex*v.ho, net=100*v.f-ec-eo, mg=(dl,m)=>dl-m*fxrev;
+const gmA=mg(fxgp,gm1),emA=mg(fxebit,em1),nmA=mg(fxni,nm.ex),epA=dv(fxebit,ebit.py-i0),ep15=dv(fxebit,ebit.ex-i1);
+const MM=[
+`Move × mix: ${S2(d)} × ${k(v.f)} = ${B(fxrev)} of revenue.`,
+`COGS exposed = ${pc(1-gm1)} × ${pc(v.hc)} ≈ ${B(ec)} of rev; × ${S2(d)} move ≈ ${B(fxcogs)}.`,
+`GP hit = move × (rev mix − COGS exposed) = ${S2(d)} × (${B(100*v.f)} − ${B(ec)}) = ${S2(d)} × ${k((100*v.f-ec)/100)} ≈ ${B(fxgp)}.`,
+`Opex exposed = ${pc(gm1-em1)} × ${pc(v.ho)} ≈ ${B(eo)} of rev; × ${S2(d)} move ≈ ${B(fxopex)}.`,
+`EBIT hit = move × net exposure (rev mix − COGS − opex exposed) = ${S2(d)} × (${B(100*v.f)} − ${B(ec)} − ${B(eo)}) = ${S2(d)} × ${k(net/100)} ≈ ${B(fxebit)}. Drop-through = net ÷ rev mix = ${k(net/100)} ÷ ${k(v.f)} ≈ ${pc(drop)}.`,
+`Nothing to do: interest is FX-neutral.`,
+`Same as the EBIT hit: ${B(fxebit)}.`,
+`${B(fxebit)} × ${k(t1)} ≈ ${B(fxebit*t1)}. Quick version: ~⅕ of the pretax hit = ${B(fxebit/5)}.`,
+`Keep (1 − tax) of the pretax hit: ${B(fxebit)} × ${k(1-t1)} ≈ ${B(fxni)}. Quick version: ~⅘ = ${B(fxebit*0.8)} (exact ${B(fxni)}).`,
+`GP hit ÷ gross margin: ${B(fxgp)} ÷ ${B(gp.py)} ≈ ${G2(gpp)}.`,
+`EBIT hit ÷ EBIT margin: ${B(fxebit)} ÷ ${B(ebit.py)} ≈ ${G2(ebp)}.`,
+`Tax cancels, so EPS hit ≈ EBIT hit ÷ (EBIT margin − interest) = ${B(fxebit)} ÷ ${B(ebit.py-i0)} ≈ ${G2(epA)} (exact ${G2(epp)}; equal unless the tax rate changes y/y).`,
+`GP hit ÷ ex-FX gross margin: ${B(fxgp)} ÷ ${B(gp.ex)} ≈ ${sg(gpl)}. Same as line 10 when the y/y GM change is 0.`,
+`EBIT hit ÷ ex-FX EBIT margin: ${B(fxebit)} ÷ ${B(ebit.ex)} ≈ ${sg(ebl)}. Same as line 11 when the y/y EBIT margin change is 0.`,
+`EBIT hit ÷ (ex-FX EBIT margin − ex-FX interest) = ${B(fxebit)} ÷ ${B(ebit.ex-i1)} ≈ ${sg(ep15)} (tax cancels; exact ${sg(epl)}).`,
+`ΔGM ≈ ΔGP − GM × ΔRev = ${B(fxgp)} − ${k(gm1)} × ${Bq(fxrev)} = ${B(fxgp)} + ${B(-gm1*fxrev)} ≈ ${bp(gmA*100)} (exact ${bp(gmc.rp-gmc.ex)}; the shortcut skips dividing by the smaller revenue base).`,
+`ΔEBIT m ≈ ΔEBIT − EBIT m × ΔRev = ${B(fxebit)} − ${k(em1)} × ${Bq(fxrev)} = ${B(fxebit)} + ${B(-em1*fxrev)} ≈ ${bp(emA*100)} (exact ${bp(emc.rp-emc.ex)}).`,
+`ΔNI m ≈ ΔNI − NI m × ΔRev = ${B(fxni)} − ${k(nm.ex)} × ${Bq(fxrev)} = ${B(fxni)} + ${B(-nm.ex*fxrev)} ≈ ${bp(nmA*100)} (exact ${bp(nmc.rp-nmc.ex)}).`];
+ch.innerHTML=C.map(([n,l,s,num,r,e],i)=>`<details${openI.has(i)?" open":""}><summary><span class="cl"><b>${n.padStart(2," ")}</b> ${l}</span><span class="cf"><span class="cs">= ${s}</span> <span class="cn">= ${num}</span></span><span class="cr">= ${r}</span></summary><p>${e}</p><details class="mm"${openM.has(i)?" open":""}><summary>Mental math</summary><p>${MM[i]}</p></details></details>`).join("");
 try{localStorage.setItem("fxImpact.v6",JSON.stringify(snap()))}catch(e){}
 }
 const stepOf={dg:5,de:5,dt:5,gm0:0.5,em0:0.5,t0:0.5,fx:5,f:5,hc:5,ho:5,ir:0.5,di:5};
@@ -237,7 +260,7 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v6"));if(!sav
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
 }
 {
-const APP_VERSION="2026-12-11.11";
+const APP_VERSION="2026-12-11.12";
 const $=id=>document.getElementById(id),swOK="serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost");
 $("ver").textContent=APP_VERSION;
 if(swOK)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
