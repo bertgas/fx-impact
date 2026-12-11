@@ -88,8 +88,8 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 <section aria-label="Inputs" class="grid">
 <div class="btns" role="group" aria-label="Presets" style="grid-column:1/-1">
 <button type="button" data-p="ex">Example</button>
-<button type="button" data-p="none">No natural hedge</button>
-<button type="button" data-p="full">Full natural hedge</button>
+<button type="button" id="hnone">No natural hedge</button>
+<button type="button" id="hfull">Full natural hedge</button>
 <button type="button" id="zyy">Reset y/y &amp; FX to 0</button>
 <button type="button" id="zcc">Reset ccy mix to 0</button>
 <button type="button" data-p="zero">Reset all to 0</button>
@@ -140,7 +140,7 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 {
 const ids=["gm0","dg","em0","de","t0","dt","ir","di","fx","f","hc","ho"];
 const P={ex:{gm0:60,dg:0,em0:20,de:0,t0:21,dt:0,ir:2,di:0,fx:-300,f:40,hc:30,ho:45}};
-P.none={...P.ex,hc:0,ho:0};P.zero=Object.fromEntries(ids.map(k=>[k,0]));P.full={...P.ex,hc:40,ho:40};
+P.zero=Object.fromEntries(ids.map(k=>[k,0]));
 const pct=new Set(["gm0","em0","t0","ir","f","hc","ho"]), bpsIn=new Set(["dg","de","dt","di","fx"]);
 const $=id=>document.getElementById(id);
 let hist=[];
@@ -226,6 +226,8 @@ for(const k of ids){const el=$(k);el.addEventListener("focus",()=>{last=snap()})
 document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{hist.push(snap());set(P[b.dataset.p])}));
 $("zyy").addEventListener("click",()=>{hist.push(snap());for(const k of ["dg","de","dt","di","fx"])$(k).value=0;calc()});
 $("zcc").addEventListener("click",()=>{hist.push(snap());for(const k of ["f","hc","ho"])$(k).value=0;calc()});
+$("hnone").addEventListener("click",()=>{hist.push(snap());for(const k of ["hc","ho"])$(k).value=0;calc()});
+$("hfull").addEventListener("click",()=>{hist.push(snap());const r=clamp("f",parseFloat($("f").value)||0);for(const k of ["hc","ho"])$(k).value=r;calc()});
 $("undo").addEventListener("click",()=>{const h=hist.pop();if(h)set(h)});
 let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v5"))}catch(e){}
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
