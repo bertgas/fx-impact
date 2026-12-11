@@ -74,6 +74,8 @@ td.fx{color:var(--claret);font-weight:600}
 .chain .cf{display:contents}.chain .cs{color:var(--mute)}.chain .cr{font-weight:700;color:var(--claret);white-space:nowrap}
 .chain details p{font:13px/1.4 "Libre Franklin",system-ui,sans-serif;color:var(--mute);margin:0 0 6px 14px;max-width:none}
 @media(max-width:760px){.chain{font-size:12px}.chain summary{grid-template-columns:minmax(0,1fr) auto}.chain .cl{grid-column:1}.chain .cr{grid-column:2;grid-row:1;text-align:right}.chain .cf{display:block;grid-column:1/-1;grid-row:2;padding-left:1.4em}}
+.ft{font-size:12px;color:var(--mute);padding-bottom:max(18px,env(safe-area-inset-bottom))}.ft button{min-height:26px;font-size:12px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:60;background:var(--teal);color:var(--in);border-color:var(--teal);font-weight:700;min-height:40px;padding:0 16px;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.25)}.upd:hover{background:var(--teal)}.upd[hidden]{display:none}
 .alt{background:var(--card)}
 ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-width:100ch}
 .ok{color:var(--teal);font-weight:600}.bad{color:var(--claret);font-weight:800}
@@ -142,6 +144,8 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 <li><b>FX bp are measured on prior-year revenue</b>: the input on PY OUS revenue, the step 1 result on PY total revenue (the level companies usually disclose).</li>
 </ol>
 </div></section>
+<footer class="band ft"><div class="wrap">Version <span id="ver"></span> · <button type="button" id="chk-upd">Check for update</button> <span id="upd-msg" class="note" role="status"></span></div></footer>
+<button type="button" id="upd" class="upd" hidden>New version available · Update</button>
 
 <script>
 {
@@ -232,6 +236,25 @@ $("undo").addEventListener("click",()=>{const h=hist.pop();if(h)set(h)});
 let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v6"));if(!saved){const o=JSON.parse(localStorage.getItem("fxImpact.v5"));const fx=parseFloat(o&&o.fx),f=parseFloat(o&&o.f);if(o&&isFinite(fx)&&f>0){o.fx=String(+(fx/(f/100)).toFixed(2));saved=o}}}catch(e){}
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
 }
-if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+{
+const APP_VERSION="2026-12-11.9";
+const $=id=>document.getElementById(id),swOK="serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost");
+$("ver").textContent=APP_VERSION;
+if(swOK)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+const latest=async()=>{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;return (await r.json()).v};
+let busy=false;
+const check=async manual=>{if(busy)return;busy=true;const m=$("upd-msg");if(manual)m.textContent="Checking…";
+ try{const v=await latest();if(v&&v!==APP_VERSION){$("upd").hidden=false;if(manual)m.textContent="Version "+v+" available";}else{$("upd").hidden=true;if(manual)m.textContent="Up to date"}}
+ catch(e){if(manual)m.textContent="Offline: couldn't check"}busy=false};
+const apply=async()=>{$("upd").textContent="Updating…";
+ try{if(swOK){const rg=await navigator.serviceWorker.getRegistration();if(rg){await rg.update().catch(()=>{});rg.waiting&&rg.waiting.postMessage("skip")}}}catch(e){}
+ try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+ location.reload()};
+$("upd").addEventListener("click",apply);
+$("chk-upd").addEventListener("click",async()=>{await check(true);if(!$("upd").hidden)apply()});
+check(false);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check(false)});
+addEventListener("focus",()=>check(false));addEventListener("pageshow",e=>{if(e.persisted)check(false)});
+}
 </script>
 </body></html>
