@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX headwind P&amp;L impact</title>
+<meta name="description" content="Scale-free calculator for the FX headwind impact on gross margin, EBIT margin, and GP, EBIT and EPS growth.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FX impact">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffe3dc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1512" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff3ef,#261c18);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#5e5450,#b9aaa3);--rule:light-dark(#e8bfb3,#4a3a33);--teal:light-dark(#0d7680,#4fc1c9);--claret:light-dark(#990f3d,#ff6f9a);--in:light-dark(#fff,#140f0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 "Libre Franklin",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.band{padding-block:clamp(10px,1.6vw,18px);padding-inline:max(3vw,12px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-block:8px 2px}
+h1{font-weight:800;font-size:clamp(20px,2.4vw,26px);line-height:1.1;margin:0}
+h2{font-weight:800;font-size:16px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 6px;max-width:80ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+@media(max-width:860px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;border-top:1px solid var(--ink);margin:0 0 8px;padding:4px 0 0}
+legend{font-weight:800;font-size:13px;padding:0 6px 0 0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 128px 158px;gap:6px;align-items:center;padding:2px 0;border-bottom:1px solid var(--rule)}
+.row.one{grid-template-columns:minmax(0,1fr) 158px}
+.stp{display:grid;grid-template-columns:28px minmax(0,1fr) 18px 28px;gap:2px;align-items:center}.stp.sg{grid-template-columns:28px minmax(0,1fr) 18px 28px 28px}.stp .u{font-size:12px;color:var(--mute)}
+.stp button{padding:0;min-height:32px;font-size:16px;font-weight:600;border-color:var(--rule);touch-action:manipulation}
+.stp input{padding:0 4px}
+.row label{font-size:14px;line-height:1.2}
+.row small{color:var(--mute);font-size:12px}
+.colh{font-size:12px;color:var(--mute);text-align:right;padding-right:22px}
+input{font:600 16px "Libre Franklin",sans-serif;width:100%;height:32px;padding:0 6px;text-align:right;border:1px solid var(--rule);border-radius:3px;background:var(--in);color:var(--teal);-webkit-appearance:none;appearance:none}
+input:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+button{font:500 13px "Libre Franklin",sans-serif;min-height:30px;padding:0 10px;border:1px solid var(--rule);border-radius:3px;background:transparent;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--card)}
+.pin{position:sticky;top:0;z-index:50;isolation:isolate;background:var(--bg);border-bottom:1px solid var(--ink);padding:6px max(3vw,12px)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.tiles div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 6px;padding:3px 6px;background:var(--card);border-radius:3px;overflow:hidden}
+.tiles span{grid-column:1/-1;grid-row:1;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles strong{grid-column:2;grid-row:2;font-size:clamp(16px,1.8vw,19px);line-height:1.1;font-weight:800;color:var(--claret);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles small{grid-column:1;grid-row:2;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html{scroll-padding-top:110px}
+.note{font-size:12px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:3px 6px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--ink)}
+th:first-child,td:first-child{text-align:left}
+td.f{text-align:left;color:var(--mute)}
+td.f code{color:var(--ink);font:inherit;overflow-wrap:anywhere}
+tr.t td{font-weight:800}
+tr.s td:first-child{padding-left:14px;color:var(--mute)}
+td.fx{color:var(--claret);font-weight:600}
+.alt{background:var(--card)}
+ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-width:100ch}
+.ok{color:var(--teal);font-weight:600}.bad{color:var(--claret);font-weight:800}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:4px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:1px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
+ .row{grid-template-columns:minmax(0,1fr) 112px 140px;gap:4px}.row.one{grid-template-columns:minmax(0,1fr) 140px}.colh{padding-right:18px}
+ .stp{grid-template-columns:24px minmax(0,1fr) 16px 24px}.stp.sg{grid-template-columns:24px minmax(0,1fr) 16px 24px 24px}.stp input{padding:0 2px}.tiles strong{grid-column:1/-1;text-align:left}.tiles small{display:none}}
+@media (pointer:coarse) and (max-width:760px){header.band{display:none}html{scroll-padding-top:150px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band"><div class="wrap">
+<h1>FX headwind P&amp;L impact</h1>
+</div></header>
+<div class="pin" aria-live="polite"><div class="wrap tiles">
+<div><span>Gross profit $</span><strong id="t1"></strong><small id="u1"></small></div>
+<div><span>EBIT $</span><strong id="t2"></strong><small id="u2"></small></div>
+<div><span>EPS $</span><strong id="t3"></strong><small id="u3"></small></div>
+<div><span>Gross margin</span><strong id="t4"></strong><small>FX impact</small></div>
+<div><span>EBIT margin</span><strong id="t5"></strong><small>FX impact</small></div>
+<div><span>NI margin</span><strong id="t6"></strong><small>FX impact</small></div>
+</div></div>
+<main class="band" style="padding-top:6px"><div class="wrap">
+<section aria-label="Inputs" class="grid">
+<div class="btns" role="group" aria-label="Presets" style="grid-column:1/-1">
+<button type="button" data-p="ex">Example</button>
+<button type="button" data-p="none">No natural hedge</button>
+<button type="button" data-p="full">Full natural hedge</button>
+<button type="button" id="zyy">Reset y/y changes to 0</button>
+<button type="button" data-p="zero">Reset all to 0</button>
+<button type="button" id="undo">Undo</button>
+</div>
+<fieldset><legend>Margins and tax</legend>
+<div class="row"><span></span><span class="colh">Prior year (%)</span><span class="colh">Y/y chg ex-FX (bp)</span></div>
+<div class="row"><label for="gm0">Gross margin</label><input id="gm0" inputmode="decimal" autocomplete="off"><input id="dg" inputmode="decimal" autocomplete="off"></div>
+<div class="row"><label for="em0">EBIT margin</label><input id="em0" inputmode="decimal" autocomplete="off"><input id="de" inputmode="decimal" autocomplete="off"></div>
+<div class="row"><label for="t0">Tax rate</label><input id="t0" inputmode="decimal" autocomplete="off"><input id="dt" inputmode="decimal" autocomplete="off"></div>
+<div class="row"><label for="ir">Net interest (% of rev)</label><input id="ir" inputmode="decimal" autocomplete="off"><input id="di" inputmode="decimal" autocomplete="off"></div>
+</fieldset>
+<fieldset><legend>FX (current year)</legend>
+<div class="row one"><span></span><span class="colh">Input</span></div>
+<div class="row one"><label for="fx">FX impact on revenue growth <small>(− = headwind)</small></label><input id="fx" inputmode="decimal" autocomplete="off"></div>
+<div class="row one"><label for="f">Revenue in foreign ccy</label><input id="f" inputmode="decimal" autocomplete="off"></div>
+<div class="row one"><label for="hc">COGS in foreign ccy</label><input id="hc" inputmode="decimal" autocomplete="off"></div>
+<div class="row one"><label for="ho">Opex in foreign ccy</label><input id="ho" inputmode="decimal" autocomplete="off"></div>
+</fieldset>
+<p class="note" style="grid-column:1/-1">± flips the sign. − / + or arrow keys step 0.5% (margins, tax, interest), 5% (currency shares), 5 bp (y/y changes, FX). Example values are illustrative.</p>
+</section>
+
+</div></main>
+
+<section class="band alt"><div class="wrap two"><div>
+<h2>Step by step</h2>
+<p class="note">Every line is % of prior-year revenue; cc revenue held flat.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>Formula, with your numbers</th><th>Value (% or bp)</th></tr></thead><tbody id="steps"></tbody></table></div>
+</div><div>
+<h2>P&amp;L bridge (% of PY revenue)</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Line</th><th>PY (%)</th><th>CY ex-FX (%)</th><th>FX (% / bp)</th><th>CY rep. (%)</th></tr></thead><tbody id="pl"></tbody></table></div>
+<p class="note" id="chk" style="margin-top:10px"></p>
+</div></div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Assumptions and limits</h2>
+<ol class="a">
+<li><b>Interest and tax are unchanged by FX.</b> Net interest is your input (% of revenue, prior year plus y/y change in bp) and does not move with FX: its level is set on constant-currency revenue. The tax rate is your input (prior year plus y/y change), and FX does not change it. Share count is assumed flat and FX-neutral.</li>
+<li><b>No revenue level or cc growth needed.</b> The FX impact on gross profit, EBIT and EPS growth (in bp) is exact at any constant-currency growth rate, because cc growth cancels out of steps 6 to 11. Margin bp impacts and the % impacts on GP, EBIT and EPS $ (top tiles, row 1) are computed at flat cc revenue; faster cc growth shrinks them slightly (about 1/(1+g), e.g. the example’s −31 bps at flat cc revenue is −29 bps at 5% growth).</li>
+<li><b>Translation FX only.</b> Every foreign-currency line moves by the same implied currency change (step 3). Transactional FX and hedge-program gains are not captured.</li>
+<li><b>Why % of revenue in foreign currency is needed.</b> A hedged share of COGS or opex only offsets FX to the extent it sits in the same currencies as foreign revenue. The model backs out the currency move as FX bp ÷ % revenue foreign, and assumes foreign costs are in the same currency basket.</li>
+<li><b>Full natural hedge test.</b> If foreign COGS % = foreign opex % = foreign revenue %, margins stay flat and EBIT falls by FX revenue × ex-FX EBIT margin. The "Full natural hedge" preset shows this.</li>
+<li><b>FX bp are measured on prior-year revenue</b>, matching how companies disclose FX impact on growth.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const ids=["gm0","dg","em0","de","t0","dt","ir","di","fx","f","hc","ho"];
+const P={ex:{gm0:60,dg:0,em0:20,de:0,t0:21,dt:0,ir:2,di:0,fx:-300,f:40,hc:30,ho:45}};
+P.none={...P.ex,hc:0,ho:0};P.zero=Object.fromEntries(ids.map(k=>[k,0]));P.full={...P.ex,hc:40,ho:40};
+const pct=new Set(["gm0","em0","t0","ir","f","hc","ho"]), bpsIn=new Set(["dg","de","dt","di","fx"]);
+const $=id=>document.getElementById(id);
+let hist=[];
+const n1=x=>{if(!isFinite(x))return"n/a";if(Math.abs(x)<5e-10)return"0.0%";const s=Math.abs(x).toFixed(2)+"%";return x<0?`(${s})`:s};
+const pc=(x,d=1)=>{if(na(x))return"n/a";if(Math.abs(x)<5e-10)return"0.0%";const a=Math.abs(x*100).toFixed(d)+"%";return x<0?`(${a})`:a};
+const pt=x=>na(x)?"n/a":bp(x*1e4);
+const bp=x=>na(x)?"n/a":(Math.abs(x)<0.5?"0 bp":(x>0?"+":"−")+Math.abs(x).toFixed(0)+" bp");
+const sp=x=>na(x)?"n/a":(x>0?"+":x<0?"−":"")+Math.abs(x*100).toFixed(1)+"%";
+const dv=(a,b)=>b===0?NaN:a/b;const na=x=>!isFinite(x);
+function read(){const v={};for(const k of ids){const x=clamp(k,parseFloat($(k).value));v[k]=isFinite(x)?(pct.has(k)?x/100:bpsIn.has(k)?x/1e4:x):0}return v}
+function set(o){for(const k of ids){const x=parseFloat(o[k]);$(k).value=isFinite(x)?clamp(k,x):o[k]}calc()}
+function snap(){const o={};for(const k of ids)o[k]=$(k).value;return o}
+function calc(){
+const v=read(), gm1=v.gm0+v.dg, em1=v.em0+v.de, t1=v.t0+v.dt;
+const fxrev=100*v.fx, d=v.f===0?0:v.fx/v.f, cccogs=100*(1-gm1), fxcogs=cccogs*v.hc*d, ccopex=100*(gm1-em1), fxopex=ccopex*v.ho*d,
+fxgp=fxrev-fxcogs, fxebit=fxgp-fxopex, drop=dv(fxebit,fxrev), i0=100*v.ir, i1=100*(v.ir+v.di), fxni=fxebit*(1-t1);
+const L=(py,ex,fx)=>({py,ex,fx,rp:ex+fx});
+const rev=L(100,100,fxrev), cogs=L(100*(1-v.gm0),cccogs,fxcogs), gp=L(100*v.gm0,100*gm1,fxgp);
+const opex=L(100*(v.gm0-v.em0),ccopex,fxopex), ebit=L(100*v.em0,100*em1,fxebit), int=L(i0,i1,0);
+const pbt=L(ebit.py-i0,ebit.ex-i1,fxebit), tax=L(pbt.py*v.t0,pbt.ex*t1,fxebit*t1), ni=L(pbt.py-tax.py,pbt.ex-tax.ex,fxni);
+const gm={py:v.gm0,ex:gm1,rp:dv(gp.rp,rev.rp)}, em={py:v.em0,ex:em1,rp:dv(ebit.rp,rev.rp)};
+const gmc={ex:v.dg*1e4,rp:(gm.rp-v.gm0)*1e4}, emc={ex:v.de*1e4,rp:(em.rp-v.em0)*1e4};
+const gpp=dv(fxgp,gp.py), ebp=dv(fxebit,ebit.py), epp=dv(fxni,ni.py);
+const g=x=>({ex:dv(x.ex,x.py)-1,rp:dv(x.rp,x.py)-1});
+const nm={py:dv(ni.py,100),ex:dv(ni.ex,100),rp:dv(ni.rp,rev.rp)}, nmc={ex:(nm.ex-nm.py)*1e4,rp:(nm.rp-nm.py)*1e4};
+const gpl=dv(fxgp,gp.ex), ebl=dv(fxebit,ebit.ex), epl=dv(fxni,ni.ex);
+const sg=x=>na(x)?"n/a":(Math.abs(x)<5e-7?"0.0%":(x>0?"+":"−")+Math.abs(x*100).toFixed(1)+"%");
+$("t1").textContent=sg(gpl);$("t2").textContent=sg(ebl);$("t3").textContent=sg(epl);
+$("u1").textContent=`Growth ${pt(gpp)}`;$("u2").textContent=`Growth ${pt(ebp)}`;$("u3").textContent=`Growth ${pt(epp)}`;
+$("t4").textContent=bp(gmc.rp-gmc.ex);$("t5").textContent=bp(emc.rp-emc.ex);$("t6").textContent=bp(nmc.rp-nmc.ex);
+const bl=x=>na(x)?"n/a":(x>=0?"+":"−")+Math.abs(x).toFixed(0)+" bp";
+const S=[["1. FX impact on revenue",`FX bp, as % of PY revenue = ${bp(v.fx*1e4)}`,n1(fxrev)],
+["2. Ex-FX margins",`GM = ${pc(v.gm0)} + ${bp(v.dg*1e4)} = ${pc(gm1,2)}; EBIT = ${pc(v.em0)} + ${bp(v.de*1e4)} = ${pc(em1,2)}`,""],
+["3. Implied translation change of foreign currencies",`FX bp ÷ % revenue foreign = ${bp(v.fx*1e4)} ÷ ${pc(v.f)}`,pc(d,2)],
+["4. Ex-FX COGS",`1 − ex-FX GM = 1 − ${pc(gm1,2)}`,n1(cccogs)],
+["5. FX impact on COGS",`Step 4 × % COGS foreign × Step 3 = ${n1(cccogs)} × ${pc(v.hc)} × ${pc(d,2)}`,n1(fxcogs)],
+["6. Ex-FX opex",`Ex-FX GM − ex-FX EBIT margin = ${pc(gm1,2)} − ${pc(em1,2)}`,n1(ccopex)],
+["7. FX impact on opex",`Step 6 × % opex foreign × Step 3 = ${n1(ccopex)} × ${pc(v.ho)} × ${pc(d,2)}`,n1(fxopex)],
+["8. FX impact on gross profit",`Step 1 − Step 5 = ${n1(fxrev)} − ${n1(fxcogs)}`,n1(fxgp)],
+["9. FX impact on EBIT",`Step 8 − Step 7 = ${n1(fxgp)} − ${n1(fxopex)}`,n1(fxebit)],
+["10. FX drop-through to EBIT",`Step 9 ÷ Step 1 = ${n1(fxebit)} ÷ ${n1(fxrev)} (100% = no hedge)`,pc(drop)],
+["11. FX impact on net income",`Step 9 × (1 − CY tax) = ${n1(fxebit)} × (1 − ${pc(t1)}); interest unchanged`,n1(fxni)],
+["12. FX impact on gross profit growth",`Step 8 ÷ PY gross profit = ${n1(fxgp)} ÷ ${n1(gp.py)}`,pt(gpp)],
+["13. FX impact on EBIT growth",`Step 9 ÷ PY EBIT = ${n1(fxebit)} ÷ ${n1(ebit.py)}`,pt(ebp)],
+["14. FX impact on EPS growth",`Step 11 ÷ PY net income = ${n1(fxni)} ÷ ${n1(ni.py)} (flat shares)`,pt(epp)],
+["15. FX impact on gross margin",`Reported GM − ex-FX GM = ${n1(gp.rp)} ÷ ${n1(rev.rp)} − ${pc(gm1,2)} = ${pc(gm.rp,2)} − ${pc(gm1,2)}`,bp(gmc.rp-gmc.ex)],
+["16. FX impact on EBIT margin",`Reported EBIT margin − ex-FX = ${n1(ebit.rp)} ÷ ${n1(rev.rp)} − ${pc(em1,2)} = ${pc(em.rp,2)} − ${pc(em1,2)}`,bp(emc.rp-emc.ex)],
+["17. FX impact on NI margin",`Reported NI margin − ex-FX = ${n1(ni.rp)} ÷ ${n1(rev.rp)} − ${pc(nm.ex,2)} = ${pc(nm.rp,2)} − ${pc(nm.ex,2)}`,bp(nmc.rp-nmc.ex)],
+["18. FX % impact on gross profit $",`Step 8 ÷ ex-FX gross profit = ${n1(fxgp)} ÷ ${n1(gp.ex)}`,sg(gpl)],
+["19. FX % impact on EBIT $",`Step 9 ÷ ex-FX EBIT = ${n1(fxebit)} ÷ ${n1(ebit.ex)}`,sg(ebl)],
+["20. FX % impact on EPS $",`Step 11 ÷ ex-FX net income = ${n1(fxni)} ÷ ${n1(ni.ex)} (flat shares)`,sg(epl)]];
+$("steps").innerHTML=S.map(([a,b,c])=>`<tr><td>${a}</td><td class="f"><code>${b}</code></td><td><b>${c}</b></td></tr>`).join("");
+const M=(l,o,f,c="")=>`<tr class="${c}"><td>${l}</td><td>${f(o.py)}</td><td>${f(o.ex)}</td><td class="fx">${o.fxs??f(o.fx)}</td><td>${f(o.rp)}</td></tr>`;
+const G=(l,o,f,fx)=>`<tr class="s"><td>${l}</td><td></td><td>${f(o.ex)}</td><td class="fx">${fx}</td><td>${f(o.rp)}</td></tr>`;
+const gg=g(gp),eg=g(ebit),ng=g(ni);
+$("pl").innerHTML=[M("Revenue",rev,n1,"t"),M("COGS",cogs,n1),M("Gross profit",gp,n1,"t"),
+M("Gross margin",{...gm,fxs:bp((gm.rp-gm.ex)*1e4)},x=>pc(x,2),"s"),G("Gross margin change y/y",gmc,bl,bp(gmc.rp-gmc.ex)),G("Gross profit growth y/y*",gg,sp,pt(gpp)),
+M("Operating expenses",opex,n1),M("EBIT",ebit,n1,"t"),M("EBIT margin",{...em,fxs:bp((em.rp-em.ex)*1e4)},x=>pc(x,2),"s"),
+G("EBIT margin change y/y",emc,bl,bp(emc.rp-emc.ex)),G("EBIT growth y/y*",eg,sp,pt(ebp)),M("Net interest",int,n1),M("Pre-tax income",pbt,n1),
+M("Income tax",tax,n1),M("Tax rate",{py:v.t0,ex:t1,rp:t1,fxs:"0 bp"},x=>pc(x,1),"s"),M("Net income",ni,n1,"t"),M("NI margin",{...nm,fxs:bp((nm.rp-nm.ex)*1e4)},x=>pc(x,2),"s"),G("NI margin change y/y",nmc,bl,bp(nmc.rp-nmc.ex)),G("Net income / EPS growth y/y*",ng,sp,pt(epp))].join("");
+const ok=[Math.abs(g(gp).rp-g(gp).ex-gpp),Math.abs(ng.rp-ng.ex-epp)].every(x=>!(x>1e-9));
+$("chk").innerHTML=(ok?'<span class="ok">Tie-out checks pass.</span> ':'<span class="bad">Tie-out check failed.</span> ')+'*Growth levels here assume flat cc revenue, so ex-FX growth reflects only your margin and tax changes. The FX column (pts) holds at any cc growth rate.';
+try{localStorage.setItem("fxImpact.v5",JSON.stringify(snap()))}catch(e){}
+}
+const stepOf={dg:5,de:5,dt:5,gm0:0.5,em0:0.5,t0:0.5,fx:5,f:5,hc:5,ho:5,ir:0.5,di:5};
+const share=new Set(["f","hc","ho"]),clamp=(k,x)=>share.has(k)?Math.min(100,Math.max(0,x)):x;
+const bump=(k,dir)=>{const el=$(k),x=parseFloat(el.value)||0,st=stepOf[k];hist.push(snap());el.value=clamp(k,+(x+dir*st).toFixed(4));calc()};
+for(const k of ids){const el=$(k),w=document.createElement("div");w.className="stp";el.replaceWith(w);
+ const mk=(t,d)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-label",(d<0?"Decrease ":"Increase ")+k);b.addEventListener("click",()=>bump(k,d));return b};
+ const u=document.createElement("span");u.className="u";u.textContent=bpsIn.has(k)?"bp":"%";w.append(mk("−",-1),el,u,mk("+",1));
+ if(bpsIn.has(k)){w.classList.add("sg");const t=document.createElement("button");t.type="button";t.textContent="±";t.setAttribute("aria-label","Flip sign of "+k);t.addEventListener("click",()=>{const x=parseFloat(el.value)||0;hist.push(snap());el.value=x===0?(el.value.startsWith("-")?"":"-"):String(-x);calc()});w.append(t)}
+ const touch=matchMedia("(pointer:coarse)").matches;let sel=false;el.addEventListener("focus",()=>{sel=true;setTimeout(()=>{try{el.select()}catch(_){}},0)});
+ el.addEventListener("mouseup",e=>{if(sel&&!touch){e.preventDefault()}sel=false});
+ el.addEventListener("blur",()=>{sel=false});
+ el.addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();bump(k,e.key==="ArrowUp"?1:-1)}})}
+const pin=document.querySelector(".pin"),vv=window.visualViewport;
+if(vv&&pin){let raf=0;const fix=()=>{const y=Math.max(0,vv.offsetTop);pin.style.transform=y>0.5?`translateY(${y}px)`:""};
+ const loop=()=>{fix();raf=(document.activeElement&&document.activeElement.tagName==="INPUT")?requestAnimationFrame(loop):0};
+ vv.addEventListener("resize",fix);vv.addEventListener("scroll",fix);addEventListener("scroll",fix,{passive:true});
+ addEventListener("focusin",()=>{if(!raf)loop()});addEventListener("focusout",()=>setTimeout(fix,300))}
+let last=null;
+for(const k of ids){const el=$(k);el.addEventListener("focus",()=>{last=snap()});el.addEventListener("change",()=>{if(last)hist.push(last);last=null;const x=parseFloat(el.value);if(isFinite(x)&&clamp(k,x)!==x){el.value=clamp(k,x);calc()}});el.addEventListener("input",calc)}
+document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{hist.push(snap());set(P[b.dataset.p])}));
+$("zyy").addEventListener("click",()=>{hist.push(snap());for(const k of ["dg","de","dt","di"])$(k).value=0;calc()});
+$("undo").addEventListener("click",()=>{const h=hist.pop();if(h)set(h)});
+let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v5"))}catch(e){}
+set(saved&&ids.every(k=>k in saved)?saved:P.ex);
+}
+if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body></html>
