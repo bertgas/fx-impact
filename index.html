@@ -71,6 +71,7 @@ td.fx{color:var(--claret);font-weight:600}
 .chain>details>summary::before{content:"▸";position:absolute;left:0;top:4px;color:var(--mute);transition:transform .15s}
 .chain>details[open]>summary::before{transform:rotate(90deg)}
 .chain .mm{margin:0 0 6px 14px}.chain .mm>summary{font:600 12px "Libre Franklin",system-ui,sans-serif;color:var(--teal);display:inline-block;padding:2px 0}.chain .mm>summary::before{content:"▸";display:inline-block;width:1em;text-align:center;margin-right:2px}.chain .mm[open]>summary::before{content:"▾"}
+.mmk{max-width:none}.chain .ex{color:var(--mute)}
 .chain .mm p{margin:2px 0 0;color:var(--ink);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
 .chain .cl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chain .cl b{color:var(--teal)}
 .chain .cf{display:contents}.chain .cs{color:var(--mute)}.chain .cr{font-weight:700;color:var(--claret);white-space:nowrap}
@@ -132,6 +133,7 @@ ol.a{padding-left:18px;margin:0;font-size:13px}ol.a li{margin-bottom:4px;max-wid
 <section class="band alt"><div class="wrap">
 <div class="chh"><h2>Calculation</h2><button type="button" id="xall">Expand all</button></div>
 <p class="note">Δ = FX impact. Dollar lines in % of prior-year revenue; growth and $ impacts in %; margin changes in bp; cc revenue held flat. Tap a line for the explanation.</p>
+<p class="note mmk" id="mmk"></p>
 <div id="chain" class="chain"></div>
 </div></section>
 
@@ -206,27 +208,29 @@ const C=[
 ["17","ΔEBIT margin","(EBIT + [5]) ÷ (Rev + [1]) − EBIT m",`${P2(ebit.rp)} ÷ ${P2(rev.rp)} − ${pc(em1,2)}`,bp(emc.rp-emc.ex),`Reported EBIT margin ${pc(em.rp,2)} vs ex-FX ${pc(em1,2)}.`],
 ["18","ΔNI margin","(NI + [9]) ÷ (Rev + [1]) − NI m",`${P2(ni.rp)} ÷ ${P2(rev.rp)} − ${pc(nm.ex,2)}`,bp(nmc.rp-nmc.ex),`Reported NI margin ${pc(nm.rp,2)} vs ex-FX ${pc(nm.ex,2)}.`]];
 const ch=$("chain"),openI=new Set([...ch.querySelectorAll(":scope>details")].map((e,i)=>e.open?i:-1)),openM=new Set([...ch.querySelectorAll(".mm")].map((e,i)=>e.open?i:-1));
-const k=x=>na(x)?"n/a":(+x).toFixed(2), ec=cccogs*v.hc, eo=ccopex*v.ho, net=100*v.f-ec-eo, mg=(dl,m)=>dl-m*fxrev;
-const gmA=mg(fxgp,gm1),emA=mg(fxebit,em1),nmA=mg(fxni,nm.ex),epA=dv(fxebit,ebit.py-i0),ep15=dv(fxebit,ebit.ex-i1);
+const k=x=>na(x)?"n/a":(+x).toFixed(2).replace("-","−"), ff=x=>B(x*100), Ff=v.fx*v.f, c=1-gm1, o=gm1-em1, hC=v.f?v.hc/v.f:0, hO=v.f?v.ho/v.f:0, ii=v.ir+v.di, net=1-c*hC-o*hO, ex=t=>` <span class="ex">(exact ${t})</span>`;
+const NET=`(1 − c·h<sub>c</sub> − o·h<sub>o</sub>) = ${ff(Ff)} × (1 − ${k(c)}×${k(hC)} − ${k(o)}×${k(hO)}) = ${ff(Ff)} × ${k(net)}`;
 const MM=[
-`Move × mix: ${S2(d)} × ${k(v.f)} = ${B(fxrev)} of revenue.`,
-`COGS exposed = ${pc(1-gm1)} × ${pc(v.hc)} ≈ ${B(ec)} of rev; × ${S2(d)} move ≈ ${B(fxcogs)}.`,
-`GP hit = move × (rev mix − COGS exposed) = ${S2(d)} × (${B(100*v.f)} − ${B(ec)}) = ${S2(d)} × ${k((100*v.f-ec)/100)} ≈ ${B(fxgp)}.`,
-`Opex exposed = ${pc(gm1-em1)} × ${pc(v.ho)} ≈ ${B(eo)} of rev; × ${S2(d)} move ≈ ${B(fxopex)}.`,
-`EBIT hit = move × net exposure (rev mix − COGS − opex exposed) = ${S2(d)} × (${B(100*v.f)} − ${B(ec)} − ${B(eo)}) = ${S2(d)} × ${k(net/100)} ≈ ${B(fxebit)}. Drop-through = net ÷ rev mix = ${k(net/100)} ÷ ${k(v.f)} ≈ ${pc(drop)}.`,
-`Nothing to do: interest is FX-neutral.`,
-`Same as the EBIT hit: ${B(fxebit)}.`,
-`${B(fxebit)} × ${k(t1)} ≈ ${B(fxebit*t1)}. Quick version: ~⅕ of the pretax hit = ${B(fxebit/5)}.`,
-`Keep (1 − tax) of the pretax hit: ${B(fxebit)} × ${k(1-t1)} ≈ ${B(fxni)}. Quick version: ~⅘ = ${B(fxebit*0.8)} (exact ${B(fxni)}).`,
-`GP hit ÷ gross margin: ${B(fxgp)} ÷ ${B(gp.py)} ≈ ${G2(gpp)}.`,
-`EBIT hit ÷ EBIT margin: ${B(fxebit)} ÷ ${B(ebit.py)} ≈ ${G2(ebp)}.`,
-`Tax cancels, so EPS hit ≈ EBIT hit ÷ (EBIT margin − interest) = ${B(fxebit)} ÷ ${B(ebit.py-i0)} ≈ ${G2(epA)} (exact ${G2(epp)}; equal unless the tax rate changes y/y).`,
-`GP hit ÷ ex-FX gross margin: ${B(fxgp)} ÷ ${B(gp.ex)} ≈ ${sg(gpl)}. Same as line 10 when the y/y GM change is 0.`,
-`EBIT hit ÷ ex-FX EBIT margin: ${B(fxebit)} ÷ ${B(ebit.ex)} ≈ ${sg(ebl)}. Same as line 11 when the y/y EBIT margin change is 0.`,
-`EBIT hit ÷ (ex-FX EBIT margin − ex-FX interest) = ${B(fxebit)} ÷ ${B(ebit.ex-i1)} ≈ ${sg(ep15)} (tax cancels; exact ${sg(epl)}).`,
-`ΔGM ≈ ΔGP − GM × ΔRev = ${B(fxgp)} − ${k(gm1)} × ${Bq(fxrev)} = ${B(fxgp)} + ${B(-gm1*fxrev)} ≈ ${bp(gmA*100)} (exact ${bp(gmc.rp-gmc.ex)}; the shortcut skips dividing by the smaller revenue base).`,
-`ΔEBIT m ≈ ΔEBIT − EBIT m × ΔRev = ${B(fxebit)} − ${k(em1)} × ${Bq(fxrev)} = ${B(fxebit)} + ${B(-em1*fxrev)} ≈ ${bp(emA*100)} (exact ${bp(emc.rp-emc.ex)}).`,
-`ΔNI m ≈ ΔNI − NI m × ΔRev = ${B(fxni)} − ${k(nm.ex)} × ${Bq(fxrev)} = ${B(fxni)} + ${B(-nm.ex*fxrev)} ≈ ${bp(nmA*100)} (exact ${bp(nmc.rp-nmc.ex)}).`];
+`F = OUS FX × rev ccy mix = ${S2(d)} × ${k(v.f)} = ${ff(Ff)}`+ex(bpu(fxrev)),
+`F × c × h<sub>c</sub> = ${ff(Ff)} × ${k(c)} × ${k(hC)} ≈ ${ff(Ff*c*hC)}`+ex(bpu(fxcogs)),
+`F × (1 − c·h<sub>c</sub>) = ${ff(Ff)} × (1 − ${k(c)}×${k(hC)}) = ${ff(Ff)} × ${k(1-c*hC)} ≈ ${ff(Ff*(1-c*hC))}`+ex(bpu(fxgp)),
+`F × o × h<sub>o</sub> = ${ff(Ff)} × ${k(o)} × ${k(hO)} ≈ ${ff(Ff*o*hO)}`+ex(bpu(fxopex)),
+`F × ${NET} ≈ ${ff(Ff*net)}. The bracket is the drop-through (${pc(net)}).`+ex(bpu(fxebit)),
+`0: interest is FX-neutral.`+ex(bpu(0)),
+`F × ${NET} ≈ ${ff(Ff*net)}`+ex(bpu(fxebit)),
+`t × F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) = ${k(t1)} × ${ff(Ff)} × ${k(net)} ≈ ${ff(t1*Ff*net)}`+ex(bpu(fxebit*t1)),
+`(1 − t) × F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) = ${k(1-t1)} × ${ff(Ff)} × ${k(net)} ≈ ${ff((1-t1)*Ff*net)}`+ex(bpu(fxni)),
+`F × (1 − c·h<sub>c</sub>) ÷ GM<sub>PY</sub> = ${ff(Ff)} × ${k(1-c*hC)} ÷ ${k(v.gm0)} ≈ ${G2(dv(Ff*(1-c*hC),v.gm0))}`+ex(G2(gpp)),
+`F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) ÷ OM<sub>PY</sub> = ${ff(Ff)} × ${k(net)} ÷ ${k(v.em0)} ≈ ${G2(dv(Ff*net,v.em0))}`+ex(G2(ebp)),
+(Math.abs(v.dt)<1e-12?`F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) ÷ (OM − int)<sub>PY</sub> = ${ff(Ff)} × ${k(net)} ÷ ${k(v.em0-v.ir)} ≈ ${G2(dv(Ff*net,v.em0-v.ir))}; tax cancels`
+ :`F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) ÷ (OM − int)<sub>PY</sub> × (1 − t)/(1 − t<sub>PY</sub>) = ${ff(Ff)} × ${k(net)} ÷ ${k(v.em0-v.ir)} × ${k(1-t1)}/${k(1-v.t0)} ≈ ${G2(dv(Ff*net*(1-t1),(v.em0-v.ir)*(1-v.t0)))}`)+ex(G2(epp)),
+`F × (1 − c·h<sub>c</sub>) ÷ GM = ${ff(Ff)} × ${k(1-c*hC)} ÷ ${k(gm1)} ≈ ${sg(dv(Ff*(1-c*hC),gm1))}`+ex(sg(gpl)),
+`F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) ÷ OM = ${ff(Ff)} × ${k(net)} ÷ ${k(em1)} ≈ ${sg(dv(Ff*net,em1))}`+ex(sg(ebl)),
+`F × (1 − c·h<sub>c</sub> − o·h<sub>o</sub>) ÷ (OM − int) = ${ff(Ff)} × ${k(net)} ÷ ${k(em1-ii)} ≈ ${sg(dv(Ff*net,em1-ii))}; tax cancels`+ex(sg(epl)),
+`F × c × (1 − h<sub>c</sub>) = ${ff(Ff)} × ${k(c)} × ${k(1-hC)} ≈ ${bp(Ff*c*(1-hC)*1e4)}. Slightly small: exact divides by (1 + F).`+ex(bp(gmc.rp-gmc.ex)),
+`F × [c(1 − h<sub>c</sub>) + o(1 − h<sub>o</sub>)] = ${ff(Ff)} × (${k(c)}×${k(1-hC)} + ${k(o)}×${k(1-hO)}) = ${ff(Ff)} × ${k(c*(1-hC)+o*(1-hO))} ≈ ${bp(Ff*(c*(1-hC)+o*(1-hO))*1e4)}. Exact divides by (1 + F).`+ex(bp(emc.rp-emc.ex)),
+`(1 − t) × F × [c(1 − h<sub>c</sub>) + o(1 − h<sub>o</sub>) + int] = ${k(1-t1)} × ${ff(Ff)} × ${k(c*(1-hC)+o*(1-hO)+ii)} ≈ ${bp((1-t1)*Ff*(c*(1-hC)+o*(1-hO)+ii)*1e4)}. Exact divides by (1 + F).`+ex(bp(nmc.rp-nmc.ex))];
+$("mmk").innerHTML=`<b>Mental math key</b> (current year, ex-FX): F = total FX hit on revenue = ${ff(Ff)}; c = COGS ratio = 1 − GM = ${k(c)}; o = opex ratio = GM − OM = ${k(o)}; int = net interest = ${k(ii)}; t = tax = ${k(t1)}; h = share of a cost bucket that moves with FX, relative to revenue = bucket ccy mix ÷ revenue ccy mix: h<sub>c</sub> = ${pc(v.hc)} ÷ ${pc(v.f)} = ${k(hC)}, h<sub>o</sub> = ${pc(v.ho)} ÷ ${pc(v.f)} = ${k(hO)} (1 = fully hedged, 0 = unhedged).`;
 ch.innerHTML=C.map(([n,l,s,num,r,e],i)=>`<details${openI.has(i)?" open":""}><summary><span class="cl"><b>${n.padStart(2," ")}</b> ${l}</span><span class="cf"><span class="cs">= ${s}</span> <span class="cn">= ${num}</span></span><span class="cr">= ${r}</span></summary><p>${e}</p><details class="mm"${openM.has(i)?" open":""}><summary>Mental math</summary><p>${MM[i]}</p></details></details>`).join("");
 try{localStorage.setItem("fxImpact.v6",JSON.stringify(snap()))}catch(e){}
 }
@@ -260,7 +264,7 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem("fxImpact.v6"));if(!sav
 set(saved&&ids.every(k=>k in saved)?saved:P.ex);
 }
 {
-const APP_VERSION="2026-12-11.12";
+const APP_VERSION="2026-12-11.13";
 const $=id=>document.getElementById(id),swOK="serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost");
 $("ver").textContent=APP_VERSION;
 if(swOK)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
